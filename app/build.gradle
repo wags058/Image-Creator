@@ -1,0 +1,21 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.wags058.collagectrl'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.wags058.collagectrl'
+        minSdk 29
+        targetSdk 35
+        versionCode 2
+        versionName '1.1'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
