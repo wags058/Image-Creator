@@ -1,28 +1,28 @@
-# Collage Creator
+# Image Creator
 
-A simple, offline photo collage editor for Android and web browsers. Create and share a JPG collage from two to nine photos.
+Offline photo editor for Android and web browsers. Create and share JPGs from two to nine photos.
 
 ## Features
 
-- Column, row, grid, and two-photo 60/40 layouts
-- Four layered collage presets: Tilt, Stack, Polaroid, and Spotlight with overlapping, rotated photo cards
-- Square, portrait, landscape, story, and wide aspect ratios
-- Reorder photos, adjust crops, zoom, rotate, and remove individual images
-- Customize border width and color
-- Save a high-resolution JPG or share it using your phone's share menu
+- **Collage Creator:** columns, rows, grid and two-photo 60/40 layouts. Photos never overlap.
+- **Story Creator:** soft, cross, frame and hero tilt presets with overlapping cards; defaults to 9:16.
+- Square, portrait, landscape, story and wide aspect ratios in both modes.
+- Auto fit preserves the full image when a slot's aspect ratio differs substantially; closely matching collage slots can use a mild crop. Story auto fit preserves the full image inside each card (overlapping cards may cover edges).
+- Select a photo and choose Full photo or Crop to fill, reposition, zoom, rotate or reorder.
+- Customize borders, save high-resolution JPGs and share via Android.
 
-Photos are processed locally using HTML Canvas. The Android app bundles the editor and uses Android's photo picker and MediaStore to save images to `Pictures/Collage Creator`.
+Photos are processed locally. Android saves to Pictures/Image Creator.
 
 ## Android
 
-Open the repository in Android Studio with JDK 17 and Android SDK 35. Run the `app` configuration on a device or emulator running Android 10 (API 29) or later.
+Build with Android Studio, JDK 17 and Android SDK 35 or run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). Requires Android 10 or later.
 
-To build a debug APK from the command line, run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). The APK is written to `app/build/outputs/apk/debug/`. For upgrades to a release, use the original signing key and increment the version code.
+Existing installation: keep the original application ID `com.wags058.collagectrl` and original signing key to upgrade. Version 2.0 has version code 4.
+
+### Updating
+
+Tap **Update**, choose the Image Creator APK from Google Drive or Downloads, and allow ongoing read access if the document provider supports it. The app checks package identity, signing certificate and version code before offering installation. Android requires explicit installation confirmation and may require enabling installation from this source. Future checks use the same saved document URI; publish future APKs by replacing the file in place, not creating a new Drive file. If access changes, choose the APK again. Save active drafts before installing.
 
 ## Web
 
-Open `web/index.html` in a modern browser, or serve it with `python -m http.server 8000 --directory web`. The browser version supports JPG download, and sharing is available on compatible browsers.
-
-## Technology
-
-Native Android Java and WebView, JavaScript, HTML Canvas, and CSS. No custom server or account is required.
+Open `web/index.html` in a modern browser. The Update button opens the source repository for the latest web version. Save JPG and browser-supported file sharing are available.

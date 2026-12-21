@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17171d">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:">
-<title>Collage Creator</title>
+<title>Image Creator</title>
 <style>
 *{box-sizing:border-box}
 body{margin:auto;max-width:560px;background:#17171d;color:#faf9ff;font:15px system-ui;padding:18px 17px 36px}
@@ -17,6 +17,8 @@ button:disabled{opacity:.4;cursor:default}
 button[aria-pressed=true]{background:#423853;border-color:#ceb5ff;color:#e0ceff}
 .main{color:#211932;background:#ceb5ff}
 .row>*{flex:1;min-width:0}
+#modes{margin-bottom:14px}
+#modes button{min-height:52px;font-size:15px}
 #stage{background:#22222b;border-radius:18px;display:grid;place-items:center;overflow:hidden;position:relative;height:clamp(235px,38svh,420px)}
 canvas{max-width:100%;max-height:100%;position:absolute;touch-action:none;cursor:grab}
 #empty{position:relative;text-align:center;color:#ccc9d8;padding:15px;background:#17171dec;border-radius:18px}
@@ -45,24 +47,25 @@ footer{margin-top:16px}
 </style>
 <header>
 <svg width="31" height="31" viewBox="0 0 32 32" fill="#ceb5ff" aria-hidden="true"><rect width="14" height="32" rx="4"/><rect x="17" width="15" height="14" rx="4"/><rect x="17" y="17" width="15" height="15" rx="4" fill="#dafa97"/></svg>
-<h1>Collage <span>Creator</span></h1><button id="reset" disabled>Clear</button>
+<h1>Image <span>Creator</span></h1><button id="update">Update</button><button id="reset" disabled>Clear</button>
 </header>
 <main>
+<div class="row" id="modes" role="group" aria-label="Creator mode"><button id="collage" aria-pressed="true">Collage Creator</button><button id="story" aria-pressed="false">Story Creator</button></div>
 <div id="stage">
 <canvas id="preview" aria-label="Collage preview. Drag a photo to reposition it."></canvas>
-<div id="empty"><strong>Make a collage</strong>Choose 2 to 9 photos<br><button id="choose" class="main">＋ Add photos</button></div>
+<div id="empty"><strong id="empty-title">Make a collage</strong>Choose 2 to 9 photos<br><button id="choose" class="main">＋ Add photos</button></div>
 </div>
 <input id="picker" type="file" accept="image/*" multiple hidden>
 <p id="status" role="status" hidden></p>
 <div id="tools" hidden>
-<p>Drag to adjust the crop. Tap a thumbnail to edit.</p>
+<p>Tap a thumbnail to edit. Drag to reposition cropped photos.</p>
 <div id="strip"></div>
 <div id="edit"><small id="count"></small><button id="move">Move left</button><button id="rotate">Rotate</button><button id="remove">Remove</button></div>
-<section><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step=".05"><button id="fit">Fit</button></section>
+<section><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step=".05"><select id="fit" aria-label="Photo sizing"><option value="auto">Auto fit</option><option value="fit">Full photo</option><option value="fill">Crop to fill</option></select></section>
 </div>
 <section><label for="ratio">Shape</label><select id="ratio" style="flex:1"><option value="1">Square 1:1</option><option value=".8">Portrait 4:5</option><option value="1.5">Landscape 3:2</option><option value=".5625">Story 9:16</option><option value="1.77777778">Wide 16:9</option></select></section>
 <div class="row" id="layouts" role="group" aria-label="Classic layouts"><button data-layout="0" aria-pressed="true">Columns</button><button data-layout="1" aria-pressed="false">Rows</button><button data-layout="2" aria-pressed="false">Grid</button></div>
-<div class="row" id="overlap-layouts" role="group" aria-label="Overlapping layouts"><button data-layout="3" aria-pressed="false">Tilt</button><button data-layout="4" aria-pressed="false">Stack</button><button data-layout="5" aria-pressed="false">Polaroid</button><button data-layout="6" aria-pressed="false">Spotlight</button></div>
+<div class="row" id="overlap-layouts" hidden role="group" aria-label="Overlapping layouts"><button data-layout="3" aria-pressed="false">Soft tilt</button><button data-layout="4" aria-pressed="false">Cross tilt</button><button data-layout="5" aria-pressed="false">Frame tilt</button><button data-layout="6" aria-pressed="false">Hero tilt</button></div>
 <section><label for="gap">Border</label><input type="range" id="gap" min="0" max="30" value="8"><input type="color" id="color" value="#ffffff" aria-label="Border color"></section>
 <footer class="row"><button class="main" id="save" disabled>Save JPG</button><button id="share" hidden>Share</button></footer>
 <p>Photos stay on this device.</p>
@@ -71,13 +74,14 @@ footer{margin-top:16px}
 'use strict';
 const $=id=>document.getElementById(id);
 const canvas=$('preview'), ctx=canvas.getContext('2d');
-let photos=[], cells=[], selected=0, layout=0, drag=null, busy=false;
+let photos=[], cells=[], selected=0, layout=0, drag=null, busy=false, mode='collage';
+const presets={collage:{layout:0,ratio:'1'},story:{layout:3,ratio:'.5625'}};
 function message(s=''){
   $('status').hidden=!s;
   $('status').textContent=s;
 }
 function arrange(w,h,n,g){
-  if(layout>=3)return arrangeLayered(w,h,n,g);
+  if(mode==='story')return arrangeLayered(w,h,n,g);
   if(layout===2&&n===2){
     const a=(w-3*g)*.6;
     return [{x:g,y:g,w:a,h:h-2*g},{x:a+2*g,y:g,w:w-3*g-a,h:h-2*g}];
@@ -199,7 +203,10 @@ function draw(){
       }
     }else{
       const a=p.turn%2?p.img.height:p.img.width,b=p.turn%2?p.img.width:p.img.height;
-      const scale=(p.fit?Math.min:Math.max)(w/a,h/b)*p.zoom;
+      // Auto fits mismatched aspect ratios; mild crops fill near-matching slots.
+      const coverage=Math.min(w/a,h/b)/Math.max(w/a,h/b);
+      const fit=p.fit==='fit'||(p.fit==='auto'&&(mode==='story'||coverage<.84));
+      const scale=(fit?Math.min:Math.max)(w/a,h/b)*p.zoom;
       cell.dx=Math.max(0,(a*scale-w)/2);cell.dy=Math.max(0,(b*scale-h)/2);
       ctx.translate(x+w/2+p.x*cell.dx,y+h/2+p.y*cell.dy);
       ctx.rotate(p.turn*Math.PI/2);
@@ -215,7 +222,7 @@ function select(i){
   const p=photos[i];
   if(!p)return;
   $('zoom').value=p.zoom;
-  $('fit').textContent=p.fit?'Fill':'Fit';
+  $('fit').value=p.fit;
   $('move').disabled=!i;
   $('count').textContent=(i+1)+' of '+photos.length;
 }
@@ -260,14 +267,14 @@ $('picker').onchange=async e=>{
       }
       resize(128);const thumb=copy.toDataURL('image/jpeg');
       resize(2048);
-      photos.push({img:copy,thumb,x:0,y:0,zoom:1,fit:false,turn:0});
+      photos.push({img:copy,thumb,x:0,y:0,zoom:1,fit:'auto',turn:0});
     }catch{skipped++}finally{URL.revokeObjectURL(url)}
   }
   busy=false;refresh();
   message(skipped?skipped+' skipped. Use supported photos, up to 9 total.':photos.length===1?'Add one more photo to save.':'');
 };
 $('reset').onclick=()=>{
-  if(confirm('Clear this collage?')){photos=[];selected=0;message();refresh()}
+  if(confirm('Clear these photos?')){photos=[];selected=0;message();refresh()}
 };
 $('remove').onclick=()=>{photos.splice(selected,1);message(photos.length===1?'Add one more photo to save.':'');refresh()};
 $('move').onclick=()=>{
@@ -277,13 +284,26 @@ $('move').onclick=()=>{
 $('rotate').onclick=()=>{
   const p=photos[selected];p.turn=(p.turn+1)%4;p.x=p.y=0;draw();
 };
-$('fit').onclick=()=>{
-  const p=photos[selected];p.fit=!p.fit;p.zoom=1;p.x=p.y=0;select(selected);draw();
+$('fit').onchange=()=>{
+  const p=photos[selected];p.fit=$('fit').value;p.zoom=1;p.x=p.y=0;select(selected);draw();
 };
 $('zoom').oninput=e=>{photos[selected].zoom=Number(e.target.value);draw()};
 for(const id of ['ratio','color','gap'])$(id).oninput=draw;
 const layoutButtons=[...$('layouts').children,...$('overlap-layouts').children];
+function showMode(next){
+  if(busy||next===mode)return;
+  presets[mode]={layout,ratio:$('ratio').value};
+  mode=next;layout=presets[mode].layout;$('ratio').value=presets[mode].ratio;
+  $('collage').setAttribute('aria-pressed',mode==='collage');
+  $('story').setAttribute('aria-pressed',mode==='story');
+  $('layouts').hidden=mode==='story';$('overlap-layouts').hidden=mode==='collage';
+  $('empty-title').textContent=mode==='story'?'Make a story':'Make a collage';
+  for(const b of layoutButtons)b.setAttribute('aria-pressed',Number(b.dataset.layout)===layout);
+  draw();
+}
+$('collage').onclick=()=>showMode('collage');$('story').onclick=()=>showMode('story');
 layoutButtons.forEach(button=>button.onclick=()=>{
+  if(busy||((Number(button.dataset.layout)>=3)!==(mode==='story')))return;
   layout=Number(button.dataset.layout);
   for(const b of layoutButtons)b.setAttribute('aria-pressed',b===button);
   draw();
@@ -320,6 +340,7 @@ function output(share){
   try{Gallery.save(canvas.toDataURL('image/jpeg',.94).split(',')[1],share)}
   catch(e){doneSaving();message('Unable to save. Try fewer photos.')}
 }
+$('update').onclick=()=>{if(!busy)Gallery.update()};
 $('save').onclick=()=>output(false);
 $('share').onclick=()=>output(true);
 refresh();
