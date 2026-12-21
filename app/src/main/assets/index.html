@@ -39,6 +39,9 @@ input[type=color]{border:none;background:none;width:45px;height:41px;padding:2px
 footer{margin-top:16px}
 #save{flex:2;min-height:49px}
 #status{color:#ffd398}
+#overlap-layouts{margin-top:8px}
+#overlap-layouts button{padding:0 5px;font-size:12px}
+#layouts button,#overlap-layouts button{min-height:43px}
 </style>
 <header>
 <svg width="31" height="31" viewBox="0 0 32 32" fill="#ceb5ff" aria-hidden="true"><rect width="14" height="32" rx="4"/><rect x="17" width="15" height="14" rx="4"/><rect x="17" y="17" width="15" height="15" rx="4" fill="#dafa97"/></svg>
@@ -58,7 +61,8 @@ footer{margin-top:16px}
 <section><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step=".05"><button id="fit">Fit</button></section>
 </div>
 <section><label for="ratio">Shape</label><select id="ratio" style="flex:1"><option value="1">Square 1:1</option><option value=".8">Portrait 4:5</option><option value="1.5">Landscape 3:2</option><option value=".5625">Story 9:16</option><option value="1.77777778">Wide 16:9</option></select></section>
-<div class="row" id="layouts"><button aria-pressed="true">Columns</button><button aria-pressed="false">Rows</button><button aria-pressed="false">Grid</button></div>
+<div class="row" id="layouts" role="group" aria-label="Classic layouts"><button data-layout="0" aria-pressed="true">Columns</button><button data-layout="1" aria-pressed="false">Rows</button><button data-layout="2" aria-pressed="false">Grid</button></div>
+<div class="row" id="overlap-layouts" role="group" aria-label="Overlapping layouts"><button data-layout="3" aria-pressed="false">Tilt</button><button data-layout="4" aria-pressed="false">Stack</button><button data-layout="5" aria-pressed="false">Polaroid</button><button data-layout="6" aria-pressed="false">Spotlight</button></div>
 <section><label for="gap">Border</label><input type="range" id="gap" min="0" max="30" value="8"><input type="color" id="color" value="#ffffff" aria-label="Border color"></section>
 <footer class="row"><button class="main" id="save" disabled>Save JPG</button><button id="share" hidden>Share</button></footer>
 <p>Photos stay on this device.</p>
@@ -73,6 +77,7 @@ function message(s=''){
   $('status').textContent=s;
 }
 function arrange(w,h,n,g){
+  if(layout>=3)return arrangeLayered(w,h,n,g);
   if(layout===2&&n===2){
     const a=(w-3*g)*.6;
     return [{x:g,y:g,w:a,h:h-2*g},{x:a+2*g,y:g,w:w-3*g-a,h:h-2*g}];
@@ -88,6 +93,75 @@ function arrange(w,h,n,g){
   }
   return result;
 }
+function layerCard(w,h,cx,cy,cardW,cardH,degrees,polaroid,gap){
+  const angle=degrees*Math.PI/180;
+  const cos=Math.abs(Math.cos(angle)),sin=Math.abs(Math.sin(angle));
+  const margin=Math.min(w,h)*.035;
+  const scale=Math.min(1,(w-2*margin)/(cardW*cos+cardH*sin),(h-2*margin)/(cardW*sin+cardH*cos));
+  cardW*=scale;cardH*=scale;
+  const halfW=(cardW*cos+cardH*sin)/2,halfH=(cardW*sin+cardH*cos)/2;
+  cx=Math.max(margin+halfW,Math.min(w-margin-halfW,cx));
+  cy=Math.max(margin+halfH,Math.min(h-margin-halfH,cy));
+  const frame={x:cx-cardW/2,y:cy-cardH/2,w:cardW,h:cardH};
+  const short=Math.min(cardW,cardH);
+  const pad=short*(polaroid?.055:.025)+Math.min(gap*.35,short*.035);
+  const bottom=polaroid?Math.max(pad,short*.17):pad;
+  return {x:frame.x+pad,y:frame.y+pad,w:cardW-2*pad,h:cardH-pad-bottom,cx,cy,angle,frame};
+}
+function layeredGrid(w,h,n,gap,region,style){
+  const {x,y,width,height}=region;
+  const cols=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*width/height))));
+  const rows=Math.ceil(n/cols),stepY=height/rows;
+  const result=[];
+  for(let r=0;r<rows;r++){
+    const count=Math.floor(n/rows)+(r<n%rows?1:0),stepX=width/count;
+    for(let c=0;c<count;c++){
+      const i=result.length;
+      const stagger=(i%2===0?-.045:.045)*stepY;
+      const degrees=style===4?[-11,8,-6,10,-8,5][i%6]:style===5?[-7,5,-4,7,-5,4][i%6]:[-5,5,-3,4,-4,3][i%6];
+      const overlap=style===4?1.22:style===5?1.07:1.13;
+      result.push(layerCard(w,h,x+(c+.5)*stepX,y+(r+.5)*stepY+stagger,stepX*overlap,stepY*overlap,degrees,style===5,gap));
+    }
+  }
+  return result;
+}
+function arrangeLayered(w,h,n,gap){
+  const wide=w>=h;
+  if(n===1)return [layerCard(w,h,w*.5,h*.5,w*.76,h*.82,-5,layout===5,gap)];
+  if(layout===6){
+    const hero=wide?layerCard(w,h,w*.30,h*.50,w*.52,h*.85,-4,false,gap):layerCard(w,h,w*.50,h*.29,w*.86,h*.53,-4,false,gap);
+    if(n===2){
+      const small=wide?layerCard(w,h,w*.70,h*.58,w*.40,h*.65,9,false,gap):layerCard(w,h,w*.67,h*.72,w*.61,h*.48,9,false,gap);
+      return [hero,small];
+    }
+    const region=wide?{x:w*.48,y:h*.10,width:w*.43,height:h*.80}:{x:w*.09,y:h*.48,width:w*.82,height:h*.44};
+    return [hero,...layeredGrid(w,h,n-1,gap,region,3)];
+  }
+  if(n===2){
+    const stack=layout===4,polaroid=layout===5;
+    const cardW=w*(stack?.60:wide?.56:.76),cardH=h*(stack?.68:wide?.76:.52);
+    const positions=wide?[[.36,.45],[.64,.55]]:[[.43,.32],[.58,.68]];
+    if(stack){positions[0]=wide?[.33,.39]:[.39,.36];positions[1]=wide?[.67,.61]:[.61,.64]}
+    const angles=stack?[-12,11]:polaroid?[-7,6]:[-5,5];
+    return positions.map(([x,y],i)=>layerCard(w,h,w*x,h*y,cardW,cardH,angles[i],polaroid,gap));
+  }
+  return layeredGrid(w,h,n,gap,{x:w*.08,y:h*.08,width:w*.84,height:h*.84},layout);
+}
+// Convert a touch on a rotated card back into its unrotated coordinate system.
+function localPoint(cell,x,y){
+  if(!cell.angle)return [x,y];
+  const dx=x-cell.cx,dy=y-cell.cy,cos=Math.cos(cell.angle),sin=Math.sin(cell.angle);
+  return [cell.cx+dx*cos+dy*sin,cell.cy-dx*sin+dy*cos];
+}
+function hitCell(x,y){
+  // Cards are painted back to front, so choose the topmost overlapping photo.
+  for(let i=cells.length-1;i>=0;i--){
+    const cell=cells[i],box=cell.frame||cell;
+    const [lx,ly]=localPoint(cell,x,y);
+    if(lx>=box.x&&lx<box.x+box.w&&ly>=box.y&&ly<box.y+box.h)return i;
+  }
+  return -1;
+}
 function draw(){
   const ratio=Number($('ratio').value);
   const w=Math.round(2400*Math.min(1,ratio)),h=Math.round(2400/Math.max(1,ratio));
@@ -98,6 +172,16 @@ function draw(){
   cells.forEach((cell,i)=>{
     const {x,y,w,h}=cell,p=photos[i];
     ctx.save();
+    if(cell.angle){
+      ctx.translate(cell.cx,cell.cy);ctx.rotate(cell.angle);ctx.translate(-cell.cx,-cell.cy);
+    }
+    if(cell.frame){
+      const f=cell.frame;
+      ctx.save();ctx.shadowColor='#17171d55';ctx.shadowBlur=Math.min(f.w,f.h)*.055;
+      ctx.shadowOffsetY=Math.min(f.w,f.h)*.025;
+      ctx.fillStyle='#fffdf8';ctx.fillRect(f.x,f.y,f.w,f.h);ctx.restore();
+      ctx.fillStyle='#fffdf8';ctx.fillRect(f.x,f.y,f.w,f.h);
+    }
     ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
     if(!p){
       const shade=ctx.createLinearGradient(x,y,x+w,y+h);
@@ -198,9 +282,10 @@ $('fit').onclick=()=>{
 };
 $('zoom').oninput=e=>{photos[selected].zoom=Number(e.target.value);draw()};
 for(const id of ['ratio','color','gap'])$(id).oninput=draw;
-[...$('layouts').children].forEach((button,i)=>button.onclick=()=>{
-  layout=i;
-  for(const b of $('layouts').children)b.setAttribute('aria-pressed',b===button);
+const layoutButtons=[...$('layouts').children,...$('overlap-layouts').children];
+layoutButtons.forEach(button=>button.onclick=()=>{
+  layout=Number(button.dataset.layout);
+  for(const b of layoutButtons)b.setAttribute('aria-pressed',b===button);
   draw();
 });
 function point(e){
@@ -210,14 +295,16 @@ function point(e){
 canvas.onpointerdown=e=>{
   if(!photos.length||!e.isPrimary)return;
   const [x,y]=point(e);
-  const i=cells.findIndex(c=>x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);
+  const i=hitCell(x,y);
   if(i<0)return;
   select(i);canvas.setPointerCapture(e.pointerId);
-  drag={x,y,p:photos[i],cell:cells[i],id:e.pointerId};
+  const [lx,ly]=localPoint(cells[i],x,y);
+  drag={x:lx,y:ly,p:photos[i],cell:cells[i],id:e.pointerId};
 };
 canvas.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  const [x,y]=point(e),{cell,p}=drag;
+  const {cell,p}=drag;
+  const [x,y]=localPoint(cell,...point(e));
   const clamp=v=>Math.max(-1,Math.min(1,v));
   if(cell.dx)p.x=clamp(p.x+(x-drag.x)/cell.dx);
   if(cell.dy)p.y=clamp(p.y+(y-drag.y)/cell.dy);

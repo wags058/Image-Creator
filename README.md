@@ -5,6 +5,7 @@ A simple, offline photo collage editor for Android and web browsers. Create and 
 ## Features
 
 - Column, row, grid, and two-photo 60/40 layouts
+- Four layered collage presets: Tilt, Stack, Polaroid, and Spotlight with overlapping, rotated photo cards
 - Square, portrait, landscape, story, and wide aspect ratios
 - Reorder photos, adjust crops, zoom, rotate, and remove individual images
 - Customize border width and color
