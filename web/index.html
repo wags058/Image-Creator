@@ -29,9 +29,12 @@ section{margin:12px 0}
 label{font-weight:600;min-width:59px;font-size:14px}
 input[type=range]{width:0;flex:1;accent-color:#c6afff}
 input[type=color]{border:none;background:none;width:45px;height:41px;padding:2px}
-#strip{display:flex;gap:7px;overflow:auto;padding:4px 0}
+#strip{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
 #strip button{flex:none;width:49px;height:49px;background-size:cover;background-position:center;border:3px solid #292933}
 #strip button[aria-pressed=true]{border-color:#ceb5ff}
+#strip button[data-photo-index]{touch-action:none;user-select:none;cursor:grab}
+#strip button.dragging{opacity:.55}
+#strip button.drop-target{border-style:dashed;border-color:#ceb5ff}
 #strip button:first-child{font-size:24px}
 #edit{display:flex;align-items:center;gap:5px;margin:6px 0 14px}
 #edit button{padding:0 10px;font-size:13px}
@@ -43,6 +46,19 @@ footer{margin-top:16px}
 #overlap-layouts{margin-top:8px}
 #overlap-layouts button{padding:0 5px;font-size:12px}
 #layouts button,#overlap-layouts button{min-height:43px}
+#story-decorations{margin:10px 0 14px}
+#story-decorations .row{margin-bottom:6px}
+#story-decorations select{flex:1.25}
+#story-decorations button{padding:0 7px}
+#banner-editor{display:grid;gap:5px;margin:8px 0}
+#banner-message{width:100%;min-height:44px;padding:9px 12px;border:1px solid #534c62;border-radius:13px;background:#2b2b35;color:inherit;font:16px system-ui}
+#background{min-width:0;margin:12px 0;padding:0;border:0}
+#background legend{padding:0;font-weight:600;font-size:14px}
+#background-colors{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:7px}
+#background-colors button{width:clamp(35px,10.95vw,44px);min-height:44px;padding:0;background:var(--swatch);border:3px solid #2b2b35;border-radius:12px}
+#background-colors button[aria-pressed=true]{border-color:#8c64ce;outline:1px solid #ceb5ff}
+#custom-color{display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer}
+#custom-color input{cursor:pointer}
 </style>
 <header>
 <svg width="31" height="31" viewBox="0 0 32 32" fill="#ceb5ff" aria-hidden="true"><rect width="14" height="32" rx="4"/><rect x="17" width="15" height="14" rx="4"/><rect x="17" y="17" width="15" height="15" rx="4" fill="#dafa97"/></svg>
@@ -56,8 +72,29 @@ footer{margin-top:16px}
 </div>
 <input id="picker" type="file" accept="image/*" multiple hidden>
 <p id="status" role="status" hidden></p>
+<div id="story-decorations" role="group" aria-label="Story decorations" hidden>
+  <div class="row">
+    <select id="sticker-choice" aria-label="Sticker to add">
+      <option value="ladybug">🐞 Ladybug</option>
+      <option value="flower">🌸 Flower</option>
+      <option value="butterfly">🦋 Butterfly</option>
+      <option value="sparkles">✨ Sparkles</option>
+      <option value="heart">💗 Heart</option>
+      <option value="scatter">Scatter 5 stickers</option>
+    </select>
+    <button id="add-sticker">Add sticker</button>
+  </div>
+  <div class="row">
+    <button id="add-banner">Add text banner</button>
+    <button id="remove-decoration" disabled>Remove selected</button>
+  </div>
+  <label id="banner-editor" hidden>Banner message
+    <input type="text" id="banner-message" maxlength="80" placeholder="Type your message">
+  </label>
+  <small>Drag stickers and the banner on the preview to move them.</small>
+</div>
 <div id="tools" hidden>
-<p>Tap a thumbnail to edit. Drag to reposition cropped photos.</p>
+<p>Tap a thumbnail to edit or drag it to reorder. Drag a photo in the preview to reposition it.</p>
 <div id="strip"></div>
 <div id="edit"><small id="count"></small><button id="move">Move left</button><button id="rotate">Rotate</button><button id="remove">Remove</button></div>
 <section><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step=".05"><select id="fit" aria-label="Photo sizing"><option value="auto">Auto fit</option><option value="fit">Full photo</option><option value="fill">Crop to fill</option></select></section>
@@ -65,7 +102,20 @@ footer{margin-top:16px}
 <section><label for="ratio">Shape</label><select id="ratio" style="flex:1"><option value="1">Square 1:1</option><option value=".8">Portrait 4:5</option><option value="1.5">Landscape 3:2</option><option value=".5625">Story 9:16</option><option value="1.77777778">Wide 16:9</option></select></section>
 <div class="row" id="layouts" role="group" aria-label="Classic layouts"><button data-layout="0" aria-pressed="true">Columns</button><button data-layout="1" aria-pressed="false">Rows</button><button data-layout="2" aria-pressed="false">Grid</button></div>
 <div class="row" id="overlap-layouts" hidden role="group" aria-label="Overlapping layouts"><button data-layout="3" aria-pressed="false">Soft tilt</button><button data-layout="4" aria-pressed="false">Cross tilt</button><button data-layout="5" aria-pressed="false">Frame tilt</button><button data-layout="6" aria-pressed="false">Hero tilt</button></div>
-<section><label for="gap">Border</label><input type="range" id="gap" min="0" max="30" value="8"><input type="color" id="color" value="#ffffff" aria-label="Border color"></section>
+<section><label for="gap">Border</label><input type="range" id="gap" min="0" max="30" value="8"></section>
+<fieldset id="background">
+  <legend>Background color</legend>
+  <div id="background-colors">
+    <button type="button" data-color="#ffffff" style="--swatch:#ffffff" aria-label="White" title="White" aria-pressed="true"></button>
+    <button type="button" data-color="#fff8ed" style="--swatch:#fff8ed" aria-label="Cream" title="Cream" aria-pressed="false"></button>
+    <button type="button" data-color="#ead8c7" style="--swatch:#ead8c7" aria-label="Warm beige" title="Warm beige" aria-pressed="false"></button>
+    <button type="button" data-color="#f7dce6" style="--swatch:#f7dce6" aria-label="Blush pink" title="Blush pink" aria-pressed="false"></button>
+    <button type="button" data-color="#fce9ef" style="--swatch:#fce9ef" aria-label="Petal pink" title="Petal pink" aria-pressed="false"></button>
+    <button type="button" data-color="#fff0b9" style="--swatch:#fff0b9" aria-label="Butter yellow" title="Butter yellow" aria-pressed="false"></button>
+    <button type="button" data-color="#fff7d5" style="--swatch:#fff7d5" aria-label="Vanilla yellow" title="Vanilla yellow" aria-pressed="false"></button>
+    <label id="custom-color">Custom <input type="color" id="color" value="#ffffff" aria-label="Custom background color"></label>
+  </div>
+</fieldset>
 <footer class="row"><button class="main" id="save" disabled>Save JPG</button><button id="share" hidden>Share</button></footer>
 <p>Photos stay on this device.</p>
 </main>
@@ -75,6 +125,8 @@ const $=id=>document.getElementById(id);
 const canvas=$('preview'), ctx=canvas.getContext('2d');
 let photos=[], cells=[], selected=0, layout=0, drag=null, busy=false, mode='collage';
 const presets={collage:{layout:0,ratio:'1'},story:{layout:3,ratio:'.5625'}};
+const stickerIcons={ladybug:'🐞',flower:'🌸',butterfly:'🦋',sparkles:'✨',heart:'💗'};
+let stickers=[], banner=null, selectedDecoration=null, decorationBoxes=[];
 function message(s=''){
   $('status').hidden=!s;
   $('status').textContent=s;
@@ -165,7 +217,7 @@ function hitCell(x,y){
   }
   return -1;
 }
-function draw(){
+function draw(editing=true){
   const ratio=Number($('ratio').value);
   const w=Math.round(2400*Math.min(1,ratio)),h=Math.round(2400/Math.max(1,ratio));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
@@ -206,7 +258,9 @@ function draw(){
       const coverage=Math.min(w/a,h/b)/Math.max(w/a,h/b);
       const fit=p.fit==='fit'||(p.fit==='auto'&&(mode==='story'||coverage<.84));
       const scale=(fit?Math.min:Math.max)(w/a,h/b)*p.zoom;
-      cell.dx=Math.max(0,(a*scale-w)/2);cell.dy=Math.max(0,(b*scale-h)/2);
+      // A fitted photo can move within its empty space. A cropped photo can pan across its overflow.
+      cell.dx=Math.abs(a*scale-w)/2;
+      cell.dy=Math.abs(b*scale-h)/2;
       ctx.translate(x+w/2+p.x*cell.dx,y+h/2+p.y*cell.dy);
       ctx.rotate(p.turn*Math.PI/2);
       ctx.scale(scale,scale);
@@ -214,6 +268,128 @@ function draw(){
     }
     ctx.restore();
   });
+  decorationBoxes=mode==='story'&&photos.length?drawDecorations(w,h,editing):[];
+}
+function wrapBanner(text,maxWidth){
+  const lines=[];
+  let line='';
+  for(const char of text){
+    if(line&&ctx.measureText(line+char).width>maxWidth){
+      const space=line.lastIndexOf(' ');
+      if(space>0){
+        lines.push(line.slice(0,space));
+        line=(line.slice(space+1)+char).trimStart();
+      }else{
+        lines.push(line);
+        line=char.trimStart();
+      }
+    }else{
+      line+=char;
+    }
+  }
+  lines.push(line);
+  return lines;
+}
+function drawDecorations(w,h,editing){
+  const short=Math.min(w,h);
+  const items=banner&&(editing||banner.text.trim())?[...stickers,banner]:stickers;
+  return items.map(item=>{
+    ctx.save();
+    const isBanner=item===banner;
+    const size=short*(isBanner?.06:.13);
+    const padding=short*.03;
+    const lineHeight=size*1.2;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.font=isBanner?`700 ${size}px system-ui`:
+      `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    const text=isBanner?item.text.trim().replace(/\s+/g,' '):stickerIcons[item.name];
+    const lines=isBanner?wrapBanner(text||'Your message',w*.82-2*padding):[text];
+    const width=isBanner?Math.max(...lines.map(line=>ctx.measureText(line).width))+2*padding:size*1.15;
+    const height=isBanner?lines.length*lineHeight+padding:size*1.15;
+    const x=Math.max(width/2,Math.min(w-width/2,item.x*w));
+    const y=Math.max(height/2,Math.min(h-height/2,item.y*h));
+    ctx.shadowColor='#38273655';
+    ctx.shadowBlur=short*.012;
+    ctx.shadowOffsetY=short*.005;
+    if(isBanner){
+      ctx.fillStyle='#fff0f5';
+      ctx.beginPath();
+      ctx.roundRect(x-width/2,y-height/2,width,height,padding*.68);
+      ctx.fill();
+      ctx.shadowColor='transparent';
+      ctx.fillStyle=text?'#492339':'#85566b';
+    }else{
+      ctx.fillStyle='#492339';
+    }
+    lines.forEach((line,i)=>ctx.fillText(line,x,y+(i-(lines.length-1)/2)*lineHeight));
+    if(editing&&item===selectedDecoration){
+      ctx.shadowColor='transparent';
+      ctx.strokeStyle='#7340b3';
+      ctx.lineWidth=short*.005;
+      ctx.setLineDash([short*.012,short*.008]);
+      ctx.beginPath();
+      ctx.roundRect(x-width/2,y-height/2,width,height,padding*.68);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return {item,x,y,width,height};
+  });
+}
+function refreshDecorations(){
+  $('story-decorations').hidden=mode!=='story'||!photos.length;
+  $('add-sticker').disabled=busy;
+  $('add-banner').disabled=busy;
+  $('remove-decoration').disabled=busy||!selectedDecoration;
+  $('banner-editor').hidden=!banner;
+  $('add-banner').textContent=banner?'Edit text banner':'Add text banner';
+  canvas.setAttribute('aria-label',mode==='story'?
+    'Story preview. Drag a photo, sticker or text banner to reposition it.':
+    'Collage preview. Drag a photo to reposition it.');
+}
+$('sticker-choice').onchange=()=>{
+  $('add-sticker').textContent=$('sticker-choice').value==='scatter'?'Scatter stickers':'Add sticker';
+};
+$('add-sticker').onclick=()=>{
+  const name=$('sticker-choice').value;
+  if(name==='scatter'){
+    const names=Object.keys(stickerIcons);
+    const positions=[[.21,.22],[.79,.22],[.5,.5],[.21,.78],[.79,.78]];
+    stickers=stickers.filter(item=>!item.scattered);
+    for(const [x,y] of positions){
+      const [name]=names.splice(Math.floor(Math.random()*names.length),1);
+      stickers.push({name,x:x+(Math.random()-.5)*.16,y:y+(Math.random()-.5)*.16,scattered:true});
+    }
+    selectedDecoration=null;
+  }else{
+    const offset=(stickers.length%5)*.07;
+    selectedDecoration={name,x:.36+offset,y:.44+offset};
+    stickers.push(selectedDecoration);
+  }
+  refreshDecorations();draw();
+};
+$('add-banner').onclick=()=>{
+  if(!banner){
+    banner={text:'',x:.5,y:.12};
+    $('banner-message').value='';
+  }
+  selectedDecoration=banner;
+  refreshDecorations();draw();
+  $('banner-message').focus();
+};
+$('banner-message').oninput=()=>{
+  banner.text=$('banner-message').value;
+  selectedDecoration=banner;
+  refreshDecorations();draw();
+};
+$('remove-decoration').onclick=()=>{
+  if(selectedDecoration===banner)banner=null;
+  else stickers=stickers.filter(item=>item!==selectedDecoration);
+  selectedDecoration=null;
+  refreshDecorations();draw();
+};
+function clearDecorations(){
+  stickers=[];banner=null;selectedDecoration=null;
 }
 function select(i){
   selected=i;
@@ -230,7 +406,7 @@ function refresh(){
   $("layouts").lastElementChild.textContent=n<=2?"60/40":"Grid";
   $('empty').hidden=!!n;
   $('tools').hidden=!n;
-  $('reset').disabled=!n||busy;
+  $('reset').disabled=busy||(!n&&!stickers.length&&!banner);
   $('save').disabled=$('share').disabled=n<2||busy;
   $('choose').disabled=busy;
   $('strip').replaceChildren();
@@ -241,10 +417,12 @@ function refresh(){
   photos.forEach((p,i)=>{
     const b=document.createElement('button');
     b.style.backgroundImage='url('+p.thumb+')';
+    b.dataset.photoIndex=i;
     b.ariaLabel='Photo '+(i+1);b.onclick=()=>select(i);
     $('strip').append(b);
   });
-  select(Math.min(selected,Math.max(0,n-1)));draw();
+  select(Math.min(selected,Math.max(0,n-1)));
+  refreshDecorations();draw();
 }
 $('choose').onclick=()=>$('picker').click();
 $('picker').onchange=async e=>{
@@ -273,12 +451,55 @@ $('picker').onchange=async e=>{
   message(skipped?skipped+' skipped. Use supported photos, up to 9 total.':photos.length===1?'Add one more photo to save.':'');
 };
 $('reset').onclick=()=>{
-  if(confirm('Clear these photos?')){photos=[];selected=0;message();refresh()}
+  if(confirm(stickers.length||banner?'Clear the photos and story decorations?':'Clear these photos?')){
+    photos=[];selected=0;clearDecorations();message();refresh();
+  }
 };
 $('remove').onclick=()=>{photos.splice(selected,1);message(photos.length===1?'Add one more photo to save.':'');refresh()};
-$('move').onclick=()=>{
-  const i=selected;
-  [photos[i-1],photos[i]]=[photos[i],photos[i-1]];selected--;refresh();
+function reorderPhoto(from,to){
+  const [photo]=photos.splice(from,1);
+  photos.splice(to,0,photo);
+  selected=to;
+  refresh();
+}
+$('move').onclick=()=>reorderPhoto(selected,selected-1);
+const strip=$('strip');
+let thumbnailDrag=null;
+strip.onpointerdown=e=>{
+  const button=e.target.closest('button[data-photo-index]');
+  if(!button||busy||photos.length<2||!e.isPrimary||e.button!==0)return;
+  thumbnailDrag={button,id:e.pointerId,x:e.clientX,y:e.clientY,target:null,active:false};
+  strip.setPointerCapture(e.pointerId);
+};
+function thumbnailAt(e){
+  const button=document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-photo-index]');
+  return button&&strip.contains(button)?button:null;
+}
+strip.onpointermove=e=>{
+  if(!thumbnailDrag||thumbnailDrag.id!==e.pointerId)return;
+  if(!thumbnailDrag.active){
+    if(Math.hypot(e.clientX-thumbnailDrag.x,e.clientY-thumbnailDrag.y)<7)return;
+    thumbnailDrag.active=true;
+    thumbnailDrag.button.classList.add('dragging');
+  }
+  const target=thumbnailAt(e);
+  if(target===thumbnailDrag.target)return;
+  thumbnailDrag.target?.classList.remove('drop-target');
+  thumbnailDrag.target=target;
+  if(target!==thumbnailDrag.button)target?.classList.add('drop-target');
+};
+strip.onpointerup=e=>{
+  if(!thumbnailDrag||thumbnailDrag.id!==e.pointerId)return;
+  const from=Number(thumbnailDrag.button.dataset.photoIndex);
+  if(!thumbnailDrag.active){select(from);return}
+  const target=thumbnailAt(e);
+  if(target&&target!==thumbnailDrag.button)reorderPhoto(from,Number(target.dataset.photoIndex));
+};
+strip.onlostpointercapture=e=>{
+  if(e.target!==strip||thumbnailDrag?.id!==e.pointerId)return;
+  thumbnailDrag.button.classList.remove('dragging');
+  thumbnailDrag.target?.classList.remove('drop-target');
+  thumbnailDrag=null;
 };
 $('rotate').onclick=()=>{
   const p=photos[selected];p.turn=(p.turn+1)%4;p.x=p.y=0;draw();
@@ -287,7 +508,21 @@ $('fit').onchange=()=>{
   const p=photos[selected];p.fit=$('fit').value;p.zoom=1;p.x=p.y=0;select(selected);draw();
 };
 $('zoom').oninput=e=>{photos[selected].zoom=Number(e.target.value);draw()};
-for(const id of ['ratio','color','gap'])$(id).oninput=draw;
+for(const id of ['ratio','gap'])$(id).oninput=()=>draw();
+const backgroundSwatches=$('background-colors').querySelectorAll('button[data-color]');
+function updateBackground(){
+  for(const button of backgroundSwatches){
+    button.setAttribute('aria-pressed',button.dataset.color===$('color').value);
+  }
+  draw();
+}
+for(const button of backgroundSwatches){
+  button.onclick=()=>{
+    $('color').value=button.dataset.color;
+    updateBackground();
+  };
+}
+$('color').oninput=updateBackground;
 const layoutButtons=[...$('layouts').children,...$('overlap-layouts').children];
 function showMode(next){
   if(busy||next===mode)return;
@@ -298,7 +533,7 @@ function showMode(next){
   $('layouts').hidden=mode==='story';$('overlap-layouts').hidden=mode==='collage';
   $('empty-title').textContent=mode==='story'?'Make a story':'Make a collage';
   for(const b of layoutButtons)b.setAttribute('aria-pressed',Number(b.dataset.layout)===layout);
-  draw();
+  refreshDecorations();draw();
 }
 $('collage').onclick=()=>showMode('collage');$('story').onclick=()=>showMode('story');
 layoutButtons.forEach(button=>button.onclick=()=>{
@@ -312,8 +547,21 @@ function point(e){
   return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];
 }
 canvas.onpointerdown=e=>{
-  if(!photos.length||!e.isPrimary)return;
+  if(!photos.length||busy||!e.isPrimary||e.button!==0)return;
   const [x,y]=point(e);
+  for(let i=decorationBoxes.length-1;i>=0;i--){
+    const box=decorationBoxes[i];
+    if(Math.abs(x-box.x)>box.width/2||Math.abs(y-box.y)>box.height/2)continue;
+    selectedDecoration=box.item;
+    drag={item:box.item,x:x-box.x,y:y-box.y,id:e.pointerId};
+    canvas.setPointerCapture(e.pointerId);
+    refreshDecorations();draw();
+    return;
+  }
+  if(mode==='story'&&selectedDecoration){
+    selectedDecoration=null;
+    refreshDecorations();draw();
+  }
   const i=hitCell(x,y);
   if(i<0)return;
   select(i);canvas.setPointerCapture(e.pointerId);
@@ -322,6 +570,13 @@ canvas.onpointerdown=e=>{
 };
 canvas.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return;
+  if(drag.item){
+    const [x,y]=point(e);
+    drag.item.x=Math.max(0,Math.min(1,(x-drag.x)/canvas.width));
+    drag.item.y=Math.max(0,Math.min(1,(y-drag.y)/canvas.height));
+    draw();
+    return;
+  }
   const {cell,p}=drag;
   const [x,y]=localPoint(cell,...point(e));
   const clamp=v=>Math.max(-1,Math.min(1,v));
@@ -329,13 +584,14 @@ canvas.onpointermove=e=>{
   if(cell.dy)p.y=clamp(p.y+(y-drag.y)/cell.dy);
   drag.x=x;drag.y=y;draw();
 };
-canvas.onlostpointercapture=()=>drag=null;
+canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
 $('share').hidden=!navigator.canShare?.({files:[new File(['x'],'test.jpg',{type:'image/jpeg'})]});
 function output(share){
   message();
+  const name=(mode==='story'?'Story':'Collage')+'-'+Date.now()+'.jpg';
+  draw(false);
   canvas.toBlob(async blob=>{
     if(!blob)return message('Could not save. Try fewer photos.');
-    const name=(mode==='story'?'Story':'Collage')+'-'+Date.now()+'.jpg';
     if(share){
       try{await navigator.share({files:[new File([blob],name,{type:'image/jpeg'})]})}
       catch(e){if(e.name!=='AbortError')message('Sharing unavailable. Use Save JPG.')}
@@ -346,6 +602,7 @@ function output(share){
       setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     }
   },'image/jpeg',.94);
+  draw();
 }
 $('update').onclick=()=>{window.open('https://github.com/wags058/Image-Creator','_blank','noopener');};
 $('save').onclick=()=>output(false);

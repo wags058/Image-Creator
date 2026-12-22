@@ -3,6 +3,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.pm.*;
 import android.os.Build;
+import android.os.ext.SdkExtensions;
 import android.provider.Settings;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -20,7 +21,8 @@ import java.util.ArrayList;
 public class Main extends Activity {
     private ValueCallback<Uri[]> pending;
     private WebView web;
-    private static final int APK_PICKER=201, INSTALL_SETTINGS=202;
+    private static final int PHOTO_PICKER=10, APK_PICKER=201, INSTALL_SETTINGS=202;
+    private static final int MAX_PHOTOS=9;
     private static final long MAX_APK_BYTES=64L*1024*1024;
     private static final String APK_MIME="application/vnd.android.package-archive", APK_URI_PREF="apk-update-uri";
     private SharedPreferences prefs;
@@ -55,17 +57,43 @@ public class Main extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams params){
-                if(pending!=null) pending.onReceiveValue(null);
+                if(pending!=null){
+                    cb.onReceiveValue(null);
+                    return true;
+                }
                 pending=cb;
-                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
-                try {startActivityForResult(pick,10);}
-                catch(ActivityNotFoundException ex){pending=null;cb.onReceiveValue(null);}
+                if(!openPhotoPicker()){
+                    pending=null;
+                    cb.onReceiveValue(null);
+                    toast("Could not open the photo picker.");
+                }
                 return true;
             }
         });
         web.addJavascriptInterface(new Export(),"Gallery");
         web.loadUrl("file:///android_asset/index.html");
+    }
+    private boolean openPhotoPicker(){
+        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.TIRAMISU||
+            (Build.VERSION.SDK_INT>=Build.VERSION_CODES.R&&
+                SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R)>=2)){
+            Intent photos=new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+                .putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX,
+                    Math.min(MAX_PHOTOS,MediaStore.getPickImagesMaxLimit()));
+            try{
+                startActivityForResult(photos,PHOTO_PICKER);
+                return true;
+            }catch(ActivityNotFoundException ignored){}
+        }
+
+        Intent files=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        try{
+            startActivityForResult(files,PHOTO_PICKER);
+            return true;
+        }catch(ActivityNotFoundException ignored){
+            return false;
+        }
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -74,12 +102,12 @@ public class Main extends Activity {
             return;
         }
         if(request==INSTALL_SETTINGS){resumePendingInstall();return;}
-        if(request!=10||pending==null)return;
+        if(request!=PHOTO_PICKER||pending==null)return;
         ArrayList<Uri> files=new ArrayList<>();
         if(result==RESULT_OK&&data!=null){
             ClipData clip=data.getClipData();
             int n=clip==null?1:clip.getItemCount();
-            for(int i=0;i<n;i++){
+            for(int i=0;i<n&&files.size()<MAX_PHOTOS;i++){
                 Uri u=clip==null?data.getData():clip.getItemAt(i).getUri();
                 if(u!=null&&"content".equals(u.getScheme()))files.add(u);
             }
