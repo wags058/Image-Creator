@@ -18,7 +18,7 @@ Photos are processed locally. Android saves to Pictures/Image Creator.
 
 Build with Android Studio, JDK 17 and Android SDK 35 or run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). Requires Android 10 or later.
 
-Existing installation: keep the original application ID `com.wags058.collagectrl` and original signing key to upgrade. Version 2.1 has version code 5.
+Existing installation: keep the original application ID `com.wags058.collagectrl` and original signing key to upgrade. Version 2.2 has version code 6.
 
 ### Updating
 
