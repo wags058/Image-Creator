@@ -1,29 +1,30 @@
 # Image Creator
 
-Offline photo editor for Android and web browsers. Create and share JPGs from two to nine photos.
+Image Creator is an offline photo editor for Android and web browsers. Make a collage or story from two to nine photos and export it as a high-resolution JPG.
 
 ## Features
 
-- **Collage Creator:** columns, rows, grid and two-photo 60/40 layouts. Photos never overlap.
-- **Story Creator:** soft, cross, frame and hero tilt presets with overlapping cards; defaults to 9:16.
-- Add and drag stickers or scatter five at once. Place a custom text banner anywhere on the story. Decorations are included in the saved JPG.
-- Square, portrait, landscape, story and wide aspect ratios in both modes.
-- Auto fit preserves the full image when a slot's aspect ratio differs substantially; closely matching collage slots can use a mild crop. Story auto fit preserves the full image inside each card (overlapping cards may cover edges).
-- Select a photo and choose Full photo or Crop to fill, reposition, zoom, rotate or reorder.
-- Customize borders, save high-resolution JPGs and share via Android.
+- **Collage Creator** offers columns, rows, a grid, and a two-photo 60/40 layout. Photos stay in separate slots.
+- **Story Creator** defaults to 9:16 and offers four overlapping tilt layouts. Add individual stickers or scatter five at once. Drag stickers and a custom text banner into place. The saved JPG includes the decorations.
+- **Photo controls** include fit, crop, zoom, and rotation. Tap a thumbnail to edit a photo, drag it to change the order, or drag the photo in the preview to reposition it.
+- **Canvas controls** include square, portrait, landscape, story, and wide formats. Adjust spacing with **Border**. Under **Background color**, choose white, cream, warm beige, blush pink, petal pink, butter yellow, vanilla yellow, or **Custom**.
 
-Photos are processed locally. Android saves to Pictures/Image Creator.
+Photos are processed on your device. On Android, select photos using the system photo picker, then save to `Pictures/Image Creator` or use **Save & share**.
 
 ## Android
 
-Build with Android Studio, JDK 17 and Android SDK 35 or run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). Requires Android 10 or later.
+Image Creator requires Android 10 or later. Build it with JDK 17 and Android SDK 35 using Android Studio, or run `./gradlew assembleDebug` from the repository root. On Windows, run `gradlew.bat assembleDebug`.
 
-Existing installation: keep the original application ID `com.wags058.collagectrl` and original signing key to upgrade. Version 2.2 has version code 6.
+Version 2.3 has version code 7. To update an existing installation, build an APK with the application ID `com.wags058.collagectrl`, the same signing certificate as the installed app, and a higher version code.
 
 ### Updating
 
-Tap **Update**, choose the Image Creator APK from Google Drive or Downloads, and allow ongoing read access if the document provider supports it. The app checks package identity, signing certificate and version code before offering installation. Android requires explicit installation confirmation and may require enabling installation from this source. Future checks use the same saved document URI; publish future APKs by replacing the file in place, not creating a new Drive file. If access changes, choose the APK again. Save active drafts before installing.
+1. Save any work you want to keep, then tap **Update**.
+2. If prompted, select `Image Creator.apk` from Google Drive or Downloads. If the file provider grants ongoing access, future checks use that same file.
+3. Confirm the installation when Android prompts you. If Android asks, allow Image Creator to install the update.
+
+For a Drive-based update, replace the APK in place so the app keeps using the saved file link.
 
 ## Web
 
-Open `web/index.html` in a modern browser. The Update button opens the source repository for the latest web version. Save JPG and browser-supported file sharing are available.
+Open `web/index.html` in a modern browser. Use **Save JPG** to download the image. **Share** appears when the browser supports sharing files. **Update** opens the GitHub repository.
