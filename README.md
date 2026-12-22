@@ -6,6 +6,7 @@ Offline photo editor for Android and web browsers. Create and share JPGs from tw
 
 - **Collage Creator:** columns, rows, grid and two-photo 60/40 layouts. Photos never overlap.
 - **Story Creator:** soft, cross, frame and hero tilt presets with overlapping cards; defaults to 9:16.
+- Add and drag stickers or scatter five at once. Place a custom text banner anywhere on the story. Decorations are included in the saved JPG.
 - Square, portrait, landscape, story and wide aspect ratios in both modes.
 - Auto fit preserves the full image when a slot's aspect ratio differs substantially; closely matching collage slots can use a mild crop. Story auto fit preserves the full image inside each card (overlapping cards may cover edges).
 - Select a photo and choose Full photo or Crop to fill, reposition, zoom, rotate or reorder.
@@ -17,7 +18,7 @@ Photos are processed locally. Android saves to Pictures/Image Creator.
 
 Build with Android Studio, JDK 17 and Android SDK 35 or run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). Requires Android 10 or later.
 
-Existing installation: keep the original application ID `com.wags058.collagectrl` and original signing key to upgrade. Version 2.0 has version code 4.
+Existing installation: keep the original application ID `com.wags058.collagectrl` and original signing key to upgrade. Version 2.1 has version code 5.
 
 ### Updating
 
